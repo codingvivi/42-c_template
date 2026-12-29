@@ -1,3 +1,6 @@
+_default:
+    @just -l
+
 build *args:
 {%- if build_system == 'meson' %}
     meson compile -C builddir {% raw %}{{args}}{% endraw %}
@@ -7,13 +10,41 @@ build *args:
 {%- else %}
     make {% raw %}{{args}}{% endraw %}
 {%- endif %}
-    rsync -av --include-from='.turnin-include' --exclude='*' . turnin/
-{% if build_system == 'meson' %}
+{%- if build_system == 'meson' %}
+
 setup:
     meson setup builddir
 
 reconfigure:
     meson setup --reconfigure builddir
-{% endif %}
-turnin-sync:
-    rsync -av --include-from='.turnin-include' --exclude='*' . turnin/
+{%- endif %}
+{%- if build_system == 'makefile' %}
+
+# run norminette on sources and headers
+test-norm:
+    norminette -R CheckForbiddenSourceHeaders $(ls -d src include 2>/dev/null)
+
+# rebuild + norminette
+checks-dist:
+    make re
+    just test-norm
+{%- raw %}
+
+# checks, then package the turn-in tarball 
+dist version:
+    just checks-dist
+    make dist RELEASE_TAG={{quote(version)}}
+
+# tag the current commit, unless the tag already exists
+tag version msg:
+    git rev-parse -q --verify {{quote("refs/tags/" + version)}} >/dev/null \
+        || git tag {{quote(version)}} -m {{quote(msg)}}
+
+# package, tag, push and create a GitHub release
+publish version msg:
+    just dist {{quote(version)}}
+    just tag {{quote(version)}} {{quote(msg)}}
+    git push origin HEAD:refs/heads/main --tags
+    gh release create {{quote(version)}} build/dist/{% endraw %}{{project_name}}{% raw %}_turnin_{{quote(version)}}.tar.gz --notes {{quote(msg)}}
+{%- endraw %}
+{%- endif %}

@@ -70,7 +70,7 @@ _exclude:
   - "{% if build_system != 'premake' %}premake5.lua{% endif %}"
   - "{% if build_system != 'premake' %}.styllua.toml{% endif %}"
   - "{% if build_system != 'premake' %}.luarc.json{% endif %}"
-  - "{% if build_system != 'makefile' %}Makefile.jinja{% endif %}"
+  - "{% if build_system != 'makefile' %}Makefile{% endif %}"
   - "{% if build_system != 'meson' %}meson.build{% endif %}"
   - "{% if not use_clangd %}**/.clang-tidy{% endif %}"
   - "{% if not use_clang_format %}**/.clang-format-ignore{% endif %}"
